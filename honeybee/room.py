@@ -3438,11 +3438,18 @@ class Room(_BaseWithShade):
                 at which points are considered distinct. (Default: 0.01,
                 suitable for objects in Meters).
         """
+        # gather faces to make the floor
         z_axis = Vector3D(0, 0, 1)
         flr_geo = []
         for face in self.faces:
             if math.degrees(z_axis.angle(face.normal)) >= 91:
                 flr_geo.append(face.geometry)
+        if len(flr_geo) == 0:  # not a closed volume; try to use roof geometry instead
+            for face in self.faces:
+                if math.degrees(z_axis.angle(face.normal)) <= 89:
+                    flr_geo.append(face.geometry)
+
+        # use the floor geometry to build the room
         if len(flr_geo) == 1:
             if flr_geo[0].is_horizontal(tolerance):
                 return flr_geo[0]
