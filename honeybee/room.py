@@ -1480,7 +1480,7 @@ class Room(_BaseWithShade):
             self._geometry = Polyface3D.from_faces(
                 tuple(face.geometry for face in self._faces), tolerance)
 
-    def clean_envelope(self, adjacency_dict, tolerance=0.01):
+    def clean_envelope(self, adjacency_dict, tolerance=0.01, preserve_colinear=False):
         """Remove colinear and duplicate vertices from this object's Faces and Sub-faces.
 
         This method also automatically removes degenerate Faces and coordinates
@@ -1497,6 +1497,10 @@ class Room(_BaseWithShade):
             tolerance: The minimum distance between a vertex and the boundary segments
                 at which point the vertex is considered colinear. Default: 0.01,
                 suitable for objects in meters.
+            preserve_colinear: Boolean to note whether vertices that are colinear
+                within the tolerance should be preserved during the cleaning process.
+                If True, then duplicate vertices within the tolerance will still
+                be removed but colinear ones shall remain. (Default: False).
 
         Returns:
             A dictionary containing the identifiers of adjacent Faces as keys and
@@ -1513,6 +1517,9 @@ class Room(_BaseWithShade):
             except AssertionError:  # degenerate face found!
                 i_to_remove.append(i)
                 continue
+            # if we are preserving colinear vertices, overwrite the new geometry
+            if preserve_colinear:
+                new_geo = face.geometry.remove_duplicate_vertices(tolerance)
             # see if the geometry matches its adjacent geometry
             if isinstance(face.boundary_condition, Surface):
                 try:
@@ -2900,12 +2907,6 @@ class Room(_BaseWithShade):
     def grouped_horizontal_boundary(
             rooms, min_separation=0, tolerance=0.01, floors_only=True):
         """Get a list of Face3D for the horizontal boundary around several Rooms.
-
-        This method will attempt to produce a boundary that follows along the
-        outer parts of the Floors of the Rooms so it is not suitable for groups
-        of Rooms that overlap one another in plan. This method may return an empty
-        list if the min_separation is so large that a continuous boundary could not
-        be determined.
 
         Args:
             rooms: A list of Honeybee Rooms for which the horizontal boundary will
