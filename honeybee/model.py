@@ -2645,7 +2645,7 @@ class Model(_Base):
                     self._orphaned_faces.append(face)
         self._rooms = []
 
-    def remove_degenerate_geometry(self, tolerance=None):
+    def remove_degenerate_geometry(self, tolerance=None, preserve_colinear=False):
         """Remove any degenerate geometry from the model.
 
         Degenerate geometry refers to any objects that evaluate to less than 3 vertices
@@ -2655,12 +2655,18 @@ class Model(_Base):
             tolerance: The minimum distance between a vertex and the boundary segments
                 at which point the vertex is considered distinct. If None, the
                 Model's tolerance will be used. (Default: None).
+            preserve_colinear: Boolean to note whether vertices that are colinear
+                within the tolerance should be preserved during the process.
+                If True, then duplicate vertices within the tolerance will still
+                be removed but colinear ones shall remain. (Default: False).
         """
         tolerance = self.tolerance if tolerance is None else tolerance
         adj_dict = {}  # dictionary to track adjacent geometries
         for room in self.rooms:
             try:
-                r_adj = room.clean_envelope(adj_dict, tolerance=tolerance)
+                r_adj = room.clean_envelope(
+                    adj_dict, tolerance=tolerance, preserve_colinear=preserve_colinear
+                )
                 adj_dict.update(r_adj)
             except AssertionError as e:  # room removed; likely wrong units
                 error = 'Failed to remove degenerate geometry for Room {}.\n{}'.format(
