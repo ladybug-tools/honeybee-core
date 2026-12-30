@@ -1,3 +1,3 @@
 ladybug-core==0.45.10
 ladybug-geometry-polyskel==1.7.61
-honeybee-schema==2.4.1;python_version>='3.7'
+honeybee-schema==2.5.0;python_version>='3.7'
